@@ -8,6 +8,7 @@ export const services = {
   blotter: `${API_BASE}/blotter`,
   tradeGeneration: `${API_BASE}/trade-generation`,
   tradeAction: `${API_BASE}/trade-action`,
+  strategy: `${API_BASE}/strategy`,
   providerQuotes: `${API_BASE}/provider-quotes`,
 } as const;
 
@@ -67,6 +68,17 @@ export const endpoints = {
     status: `${services.tradeAction}/status`,
     tradeActions: `${services.tradeAction}/trade-actions`,
     tradeActionsBatch: `${services.tradeAction}/trade-actions/batch`,
+  },
+  strategy: {
+    health: `${services.strategy}/health`,
+    strategies: `${services.strategy}/strategies`,
+    bars: `${services.strategy}/bars`,
+    signals: `${services.strategy}/signals`,
+    signalStream: `${services.strategy}/signals/stream`,
+    strategyMetrics: (strategyId: string) =>
+      `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/metrics`,
+    strategyState: (strategyId: string) =>
+      `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/state`,
   },
   providerQuotes: {
     /** market-data-service-integration: SSE, "quote" events for equity symbols only. */

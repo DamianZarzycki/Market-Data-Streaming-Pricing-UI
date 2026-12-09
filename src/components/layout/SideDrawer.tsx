@@ -27,7 +27,7 @@ export function SideDrawer({
   if (collapsed) {
     return (
       <aside
-        className="flex min-w-0 flex-col items-center justify-start overflow-hidden rounded border border-border bg-surface py-3"
+        className="flex h-full min-w-0 flex-col items-center justify-start overflow-hidden rounded border border-border bg-surface py-3"
         aria-label={ariaLabel}
       >
         <button
@@ -51,7 +51,7 @@ export function SideDrawer({
 
   return (
     <aside
-      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded border border-border bg-surface"
+      className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded border border-border bg-surface"
       aria-label={ariaLabel}
     >
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">

@@ -12,6 +12,7 @@ export const navItems: NavItem[] = [
   { path: "/pricing", label: "Pricing", short: "PR" },
   { path: "/books", label: "Books", short: "BK" },
   { path: "/trade-generation", label: "Trade Generation", short: "TG" },
+  { path: "/strategies", label: "Strategies", short: "ST" },
   { path: "/trade-action", label: "Trade Action", short: "TA" },
   { path: "/blotter", label: "Blotter", short: "BL" },
   { path: "/monitoring", label: "Monitoring", short: "MO" },

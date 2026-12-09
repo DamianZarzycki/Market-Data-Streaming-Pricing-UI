@@ -5,7 +5,8 @@ export type OverviewServiceId =
   | "trade-generation"
   | "trade-action"
   | "blotter"
-  | "monitoring";
+  | "monitoring"
+  | "strategies";
 
 export interface RelatedLink {
   label: string;
@@ -141,7 +142,24 @@ export const SERVICE_CATALOG: ServiceCatalogEntry[] = [
       "Probes sibling services and exposes aggregate health. System Overview polls this service for card status.",
     relatedLinks: [
       { label: "Open Monitoring", path: "/monitoring", primary: true },
+      { label: "Open Strategies", path: "/strategies" },
       { label: "System Overview", path: "/" },
+    ],
+  },
+  {
+    id: "strategies",
+    monitoringKeys: ["strategy-service", "strategies"],
+    label: "Strategies",
+    description: "Signals · WAIT / FLAT / LONG · PAPER or LIVE",
+    route: "/strategies",
+    endpointHint: "/health",
+    streaming: true,
+    whatThisMeans:
+      "Runs catalog strategies on closed bars. PAPER logs entries and exits. LIVE sends them to Trade Action. A LIVE strategy that is LONG cannot change params or be deleted.",
+    relatedLinks: [
+      { label: "Open Strategies", path: "/strategies", primary: true },
+      { label: "Open Trade Action", path: "/trade-action" },
+      { label: "Open Market Data", path: "/market-data" },
     ],
   },
 ];

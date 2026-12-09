@@ -1,0 +1,10 @@
+@import "../../../src/styles/tailwind.css";
+@source "./";
+
+html.frame-page,
+html.frame-page body,
+html.frame-page #root {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+}

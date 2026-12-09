@@ -15,6 +15,11 @@ import { fetchBooks, fetchTrades } from "@/services/blotterService";
 import { fetchMonitoringStatus } from "@/services/monitoringService";
 import type { NormalizedMonitoringStatus } from "@/services/monitoringTypes";
 import {
+  fetchStrategyHealthProbe,
+  STRATEGY_SERVICE_PROBE_KEY,
+} from "@/services/strategyService";
+import type { StrategyHealthProbe } from "@/services/strategyTypes";
+import {
   attentionCards,
   deriveEnvironment,
   deriveKpis,
@@ -41,6 +46,9 @@ export function SystemOverview() {
   const density = useDensity();
   const [monitoring, setMonitoring] =
     useState<NormalizedMonitoringStatus | null>(null);
+  const [strategyProbe, setStrategyProbe] = useState<StrategyHealthProbe | null>(
+    null,
+  );
   const [monitoringReachable, setMonitoringReachable] = useState(false);
   const [blotterAgg, setBlotterAgg] = useState<{
     realizedPnl: number | null;
@@ -65,6 +73,7 @@ export function SystemOverview() {
     const monitoringPromise = fetchMonitoringStatus()
       .then((status) => ({ ok: true as const, status }))
       .catch((err) => ({ ok: false as const, err }));
+    const strategyPromise = fetchStrategyHealthProbe();
 
     const blotterPromise = Promise.all([
       fetchBooks().catch(() => null),
@@ -84,12 +93,14 @@ export function SystemOverview() {
       };
     });
 
-    const [monResult, blotter] = await Promise.all([
+    const [monResult, blotter, strategy] = await Promise.all([
       monitoringPromise,
       blotterPromise,
+      strategyPromise,
     ]);
 
     setBlotterAgg(blotter);
+    setStrategyProbe(strategy);
     setAsOf(new Date().toISOString());
 
     if (monResult.ok) {
@@ -122,20 +133,64 @@ export function SystemOverview() {
     return () => window.clearInterval(id);
   }, [refresh]);
 
+  const monitoringWithStrategy = useMemo(() => {
+    if (!strategyProbe) return monitoring;
+    const base: NormalizedMonitoringStatus = monitoring ?? {
+      services: {},
+      environment: null,
+      kpis: null,
+      alerts: [],
+      probeLatencyMs: null,
+      fetchedAt: strategyProbe.last_checked,
+    };
+    return {
+      ...base,
+      services: {
+        ...base.services,
+        [STRATEGY_SERVICE_PROBE_KEY]: strategyProbe,
+      },
+    };
+  }, [monitoring, strategyProbe]);
+
   const cards = useMemo(
-    () => deriveServiceCards(monitoring, monitoringReachable),
-    [monitoring, monitoringReachable],
+    () => deriveServiceCards(monitoringWithStrategy, monitoringReachable),
+    [monitoringWithStrategy, monitoringReachable],
   );
 
-  const environment = useMemo(
-    () =>
-      deriveEnvironment(
-        cards,
-        monitoring?.environment ?? null,
-        monitoringReachable,
-      ),
-    [cards, monitoring, monitoringReachable],
-  );
+  const environment = useMemo(() => {
+    const env = monitoring?.environment ?? null;
+    const base = deriveEnvironment(cards, env, monitoringReachable);
+    const strategy = cards.find((card) => card.id === "strategies");
+    if (!strategy) return base;
+
+    const alreadyProbed =
+      monitoring?.services[STRATEGY_SERVICE_PROBE_KEY] != null ||
+      monitoring?.services.strategies != null;
+    const strategyUp = strategy.status === "LIVE" || strategy.status === "UP";
+    const strategyKnown =
+      strategyUp || strategy.status === "STALE" || strategy.status === "DOWN";
+    const next = { ...base };
+
+    // Monitoring's rollup does not probe strategy-service. Count the direct /health call.
+    if (
+      !alreadyProbed &&
+      strategyKnown &&
+      (env?.services_total != null || env?.services_up != null)
+    ) {
+      next.servicesTotal = (env.services_total ?? base.servicesTotal) + 1;
+      next.servicesUp = (env.services_up ?? base.servicesUp) + (strategyUp ? 1 : 0);
+    }
+
+    if (strategy.status === "DOWN" || strategy.status === "STALE") {
+      next.status = base.status === "DOWN" ? "DOWN" : "DEGRADED";
+      next.message =
+        strategy.status === "DOWN"
+          ? "Attention needed · strategy-service down"
+          : "Attention needed · strategy-service stale";
+    }
+
+    return next;
+  }, [cards, monitoring, monitoringReachable]);
 
   const kpis = useMemo(
     () =>
