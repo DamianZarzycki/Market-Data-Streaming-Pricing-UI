@@ -41,6 +41,10 @@ export default defineConfig({
         "trade-generation",
       ),
       "/api/trade-action": svc("http://trade-action-service:8080", "trade-action"),
+      "/api/strategy": svc(
+        inDocker ? "http://strategy-service:8009" : "http://127.0.0.1:8009",
+        "strategy",
+      ),
       "/api/provider-quotes": svc(
         "http://market-data-service-integration:8005",
         "provider-quotes",

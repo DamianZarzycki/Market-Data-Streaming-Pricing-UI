@@ -5,7 +5,10 @@ import {
   type ServiceCatalogEntry,
 } from "@/views/SystemOverview/serviceCatalog";
 
-/** Canonical probe order matching monitoring-service worker. */
+/**
+ * Probe order. The first six match monitoring-service.
+ * strategy-service is filled from its own GET /health — monitoring does not probe it.
+ */
 export const PROBE_KEYS = [
   "market-data-service",
   "pricing-service",
@@ -13,6 +16,7 @@ export const PROBE_KEYS = [
   "trade-action-service",
   "book-service",
   "blotter-service",
+  "strategy-service",
 ] as const;
 
 export type ProbeKey = (typeof PROBE_KEYS)[number];
@@ -72,6 +76,7 @@ const PORT_HINT: Partial<Record<ProbeKey, string>> = {
   "trade-action-service": ":8080",
   "book-service": ":8004",
   "blotter-service": ":8006",
+  "strategy-service": ":8009",
 };
 
 function normalizeStatus(raw: string | undefined): ProbeStatus {

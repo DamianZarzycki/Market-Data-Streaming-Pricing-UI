@@ -16,6 +16,11 @@ import {
 } from "@/services/monitoringService";
 import type { NormalizedMonitoringStatus } from "@/services/monitoringTypes";
 import {
+  fetchStrategyHealthProbe,
+  STRATEGY_SERVICE_PROBE_KEY,
+} from "@/services/strategyService";
+import type { StrategyHealthProbe } from "@/services/strategyTypes";
+import {
   buildProbeRows,
   defaultSelectedKey,
   deriveKpis,
@@ -32,6 +37,7 @@ import { MonitoringKpiStrip } from "@/views/MonitoringView/MonitoringKpiStrip";
 import { MonitoringSseStrip } from "@/views/MonitoringView/MonitoringSseStrip";
 import { MonitoringStatusBar } from "@/views/MonitoringView/MonitoringStatusBar";
 import { ProbeResultsTable } from "@/views/MonitoringView/ProbeResultsTable";
+import { StrategiesPreviewCard } from "@/views/MonitoringView/StrategiesPreviewCard";
 
 const STATUS_POLL_MS = 2000;
 
@@ -49,6 +55,9 @@ interface TransitionTrack {
 export function MonitoringView() {
   const density = useDensity();
   const [status, setStatus] = useState<NormalizedMonitoringStatus | null>(null);
+  const [strategyProbe, setStrategyProbe] = useState<StrategyHealthProbe | null>(
+    null,
+  );
   const [serviceUp, setServiceUp] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,34 +73,47 @@ export function MonitoringView() {
 
   const refresh = useCallback(async (showLoading = false) => {
     if (showLoading) setLoading(true);
-    try {
-      const [nextStatus, health] = await Promise.all([
-        fetchMonitoringStatus(),
-        fetchMonitoringHealth().catch(() => null),
-      ]);
-      const rows = buildProbeRows(nextStatus.services);
-      setStatus(nextStatus);
-      setServiceUp(health?.status?.toUpperCase() === "UP");
-      setError(null);
-      setSelectedKey((current) => {
-        if (current && rows.some((row) => row.key === current)) return current;
-        return defaultSelectedKey(rows);
-      });
-      setTrack(({ prev, history }) => {
-        const merged = mergeTransitions(
-          prev,
-          rows,
-          history,
-          nextStatus.fetchedAt,
-        );
-        return { prev: merged.nextPrev, history: merged.nextHistory };
-      });
-    } catch (err) {
+    const [statusResult, health, strategy] = await Promise.all([
+      fetchMonitoringStatus()
+        .then((value) => ({ ok: true as const, value }))
+        .catch((err: unknown) => ({ ok: false as const, err })),
+      fetchMonitoringHealth().catch(() => null),
+      fetchStrategyHealthProbe(),
+    ]);
+    setStrategyProbe(strategy);
+
+    if (!statusResult.ok) {
       setServiceUp(false);
-      setError(errorMessage(err, "Failed to load monitoring status"));
-    } finally {
+      setError(
+        errorMessage(statusResult.err, "Failed to load monitoring status"),
+      );
+      setSelectedKey((current) => current ?? STRATEGY_SERVICE_PROBE_KEY);
       if (showLoading) setLoading(false);
+      return;
     }
+
+    const nextStatus = statusResult.value;
+    const rows = buildProbeRows({
+      ...nextStatus.services,
+      [STRATEGY_SERVICE_PROBE_KEY]: strategy,
+    });
+    setStatus(nextStatus);
+    setServiceUp(health?.status?.toUpperCase() === "UP");
+    setError(null);
+    setSelectedKey((current) => {
+      if (current && rows.some((row) => row.key === current)) return current;
+      return defaultSelectedKey(rows);
+    });
+    setTrack(({ prev, history }) => {
+      const merged = mergeTransitions(
+        prev,
+        rows,
+        history,
+        nextStatus.fetchedAt,
+      );
+      return { prev: merged.nextPrev, history: merged.nextHistory };
+    });
+    if (showLoading) setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -106,8 +128,14 @@ export function MonitoringView() {
   }, [refresh]);
 
   const rows = useMemo(
-    () => buildProbeRows(status?.services),
-    [status?.services],
+    () =>
+      buildProbeRows({
+        ...(status?.services ?? {}),
+        ...(strategyProbe
+          ? { [STRATEGY_SERVICE_PROBE_KEY]: strategyProbe }
+          : {}),
+      }),
+    [status, strategyProbe],
   );
   const kpis = useMemo(() => deriveKpis(rows, status), [rows, status]);
   const rollup = useMemo(() => deriveRollup(rows), [rows]);
@@ -180,13 +208,15 @@ export function MonitoringView() {
 
           <MonitoringKpiStrip kpis={kpis} />
           <MonitoringSseStrip strip={sseStrip} />
+          <StrategiesPreviewCard />
 
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex shrink-0 items-end justify-between gap-2 px-4 pb-2 pt-2.5">
               <div>
                 <h2 className="text-base font-semibold">Probe results</h2>
                 <p className="text-sm text-text-muted">
-                  GET /status · status · response_time_ms · last_checked · error
+                  GET /status · strategy-service GET /health · response_time_ms ·
+                  last_checked · error
                 </p>
               </div>
               <span className="text-sm text-text-muted">poll 2s</span>
