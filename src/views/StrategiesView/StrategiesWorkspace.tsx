@@ -14,6 +14,8 @@ import {
   RUNTIME,
   type Strategy,
 } from "./data";
+import { count, latency, paramsSummary } from "./format";
+import { ModeBadge } from "./parts";
 import { clock, count, latency, paramsSummary, price } from "./format";
 import { ModeBadge, StateCell } from "./parts";
 import { RecentSignalsPanel } from "./RecentSignalsPanel";
@@ -117,9 +119,6 @@ function StrategiesTable({
             <Th className={cellPad}>Symbol</Th>
             <Th className={cellPad}>Mode</Th>
             <Th className={cellPad}>Status</Th>
-            <Th className={cellPad}>State</Th>
-            <Th className={cellPad}>Last bar</Th>
-            <Th className={cn(cellPad, "text-right")}>Price</Th>
             <Th className={cn(cellPad, "sticky right-0 bg-surface-alt text-right")}>Actions</Th>
           </tr>
         </thead>
@@ -194,15 +193,6 @@ function StrategyRow({
         <StatusPill tone={strategy.status === "ACTIVE" ? "live" : "stale"}>
           {strategy.status}
         </StatusPill>
-      </Td>
-      <Td className={cellPad}>
-        <StateCell runtime={runtime} />
-      </Td>
-      <Td className={cn(cellPad, "font-mono text-sm tabular-nums", muted)}>
-        {clock(latest?.timestamp)}
-      </Td>
-      <Td className={cn(cellPad, "text-right font-mono tabular-nums")}>
-        {price(latest?.price)}
       </Td>
       <Td
         className={cn(

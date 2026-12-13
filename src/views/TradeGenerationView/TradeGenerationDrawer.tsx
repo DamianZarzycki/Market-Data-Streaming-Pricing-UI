@@ -22,7 +22,7 @@ const DEPENDENCIES = [
   },
   {
     name: "trade-action-service",
-    detail: "POST /trade-actions[/batch]",
+    detail: "SubmitTradeAction and SubmitTradeActionBatch",
   },
   {
     name: "database",

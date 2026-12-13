@@ -66,8 +66,17 @@ export const endpoints = {
   tradeAction: {
     health: `${services.tradeAction}/health`,
     status: `${services.tradeAction}/status`,
-    tradeActions: `${services.tradeAction}/trade-actions`,
-    tradeActionsBatch: `${services.tradeAction}/trade-actions/batch`,
+  },
+  strategy: {
+    health: `${services.strategy}/health`,
+    strategies: `${services.strategy}/strategies`,
+    bars: `${services.strategy}/bars`,
+    signals: `${services.strategy}/signals`,
+    signalStream: `${services.strategy}/signals/stream`,
+    strategyMetrics: (strategyId: string) =>
+      `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/metrics`,
+    strategyState: (strategyId: string) =>
+      `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/state`,
   },
   strategy: {
     health: `${services.strategy}/health`,

@@ -20,16 +20,16 @@ interface TradeActionDrawerProps {
 
 const RESILIENCE = [
   {
-    title: "202 Accepted",
-    detail: "Async enqueue — request accepted into the worker queue",
+    title: "OK",
+    detail: "Unary submit accepted the action into the worker queue",
   },
   {
-    title: "400 Rejected",
+    title: "INVALID_ARGUMENT",
     detail: "Invalid action_type or missing client_request_id",
   },
   {
-    title: "503 Overloaded",
-    detail: "Queue full — put(block=False) raised Full",
+    title: "UNAVAILABLE",
+    detail: "Queue full — the worker queue refused the action",
   },
   {
     title: "Idempotency",
@@ -44,8 +44,8 @@ const RESILIENCE = [
 const API_MAP = [
   "GET /health",
   "GET /status",
-  "POST /trade-actions",
-  "POST /trade-actions/batch",
+  "SubmitTradeAction",
+  "SubmitTradeActionBatch",
 ] as const;
 
 export function TradeActionDrawer({
