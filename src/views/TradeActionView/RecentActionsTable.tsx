@@ -27,7 +27,7 @@ export function RecentActionsTable({
   actions,
   selectedKey = null,
   onSelect,
-  emptyMessage = "No recent actions yet. POST /trade-actions to see activity.",
+  emptyMessage = "No recent actions yet.",
 }: RecentActionsTableProps) {
   const density = useDensity();
   const isCompact = density === "compact";

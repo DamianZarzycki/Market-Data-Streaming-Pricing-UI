@@ -52,7 +52,7 @@ export interface TradeActionHealth {
   status: string;
 }
 
-/** POST /trade-actions body for a manually booked OPEN_TRADE (trading ticket). */
+/** OPEN_TRADE body for a manually booked ticket. trade-generation forwards it with SubmitTradeAction. */
 interface OpenTradeBase {
   action_type: "OPEN_TRADE";
   client_request_id: string;
@@ -111,8 +111,3 @@ export type OpenTradeActionPayload =
   | EuropeanOptionOpenTradePayload
   | FuturesOpenTradePayload;
 
-export interface SubmitTradeActionResponse {
-  message?: string;
-  client_request_id?: string;
-  error?: string;
-}
