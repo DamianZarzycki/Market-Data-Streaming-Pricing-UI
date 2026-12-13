@@ -9,12 +9,15 @@ import { useLatestSignals } from "@/hooks/useLatestSignals";
 import { cn } from "@/lib/cn";
 import {
   HEALTH,
+  LATEST,
   METRICS,
   RUNTIME,
   type Strategy,
 } from "./data";
 import { count, latency, paramsSummary } from "./format";
 import { ModeBadge } from "./parts";
+import { clock, count, latency, paramsSummary, price } from "./format";
+import { ModeBadge, StateCell } from "./parts";
 import { RecentSignalsPanel } from "./RecentSignalsPanel";
 
 function StrategiesToolbar({ onCreate }: { onCreate: () => void }) {
@@ -157,6 +160,7 @@ function StrategyRow({
     warmup_remaining: 1,
     indicators: {},
   };
+  const latest = LATEST[strategy.strategy_id];
   const lockedLong = strategy.execution_mode === "LIVE" && runtime.state === "LONG";
   const muted = selected ? "text-text/80" : "text-text-muted";
 

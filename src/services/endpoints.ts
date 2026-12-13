@@ -78,6 +78,17 @@ export const endpoints = {
     strategyState: (strategyId: string) =>
       `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/state`,
   },
+  strategy: {
+    health: `${services.strategy}/health`,
+    strategies: `${services.strategy}/strategies`,
+    bars: `${services.strategy}/bars`,
+    signals: `${services.strategy}/signals`,
+    signalStream: `${services.strategy}/signals/stream`,
+    strategyMetrics: (strategyId: string) =>
+      `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/metrics`,
+    strategyState: (strategyId: string) =>
+      `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/state`,
+  },
   providerQuotes: {
     /** market-data-service-integration: SSE, "quote" events for equity symbols only. */
     stream: `${services.providerQuotes}/market-data/stream`,
