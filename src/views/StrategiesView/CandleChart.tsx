@@ -15,6 +15,8 @@ import {
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { SectionTitle } from "@/components/ui/SectionTitle";
+import { price } from "@/lib/format";
 import {
   fetchStrategyBars,
   fetchStrategySignals,
@@ -24,8 +26,7 @@ import type {
   StrategySignal,
 } from "@/services/strategyTypes";
 import type { Strategy } from "./data";
-import { price } from "./format";
-import { SectionTitle, StateText } from "./parts";
+import { StateText } from "./parts";
 
 const REFRESH_MS = 5_000;
 

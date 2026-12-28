@@ -2,8 +2,8 @@ import type { StrategySignal } from "@/services/strategyTypes";
 import type { SseStatus } from "@/services/sseClient";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { cn } from "@/lib/cn";
+import { clock, price } from "@/lib/format";
 import type { Strategy } from "./data";
-import { clock, price } from "./format";
 import { StateText } from "./parts";
 
 export function signalStreamPill(status: SseStatus): { tone: StatusTone; label: string } {

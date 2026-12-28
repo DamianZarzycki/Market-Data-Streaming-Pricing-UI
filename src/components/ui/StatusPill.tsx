@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type StatusTone = "live" | "up" | "stale" | "error";
+export type StatusTone = "live" | "up" | "stale" | "error" | "muted";
 
 const toneClass: Record<StatusTone, string> = {
   live: "text-live",
   up: "text-up",
   stale: "text-stale",
   error: "text-error",
+  muted: "text-text-muted",
 };
 
 interface StatusPillProps {
@@ -22,6 +23,7 @@ function normalizeTone(tone: string | undefined): StatusTone {
   if (value === "up") return "up";
   if (value === "stale") return "stale";
   if (value === "error") return "error";
+  if (value === "muted") return "muted";
   return "live";
 }
 

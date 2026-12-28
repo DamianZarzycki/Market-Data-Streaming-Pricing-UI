@@ -18,6 +18,14 @@ async function parseBody(response: Response): Promise<unknown> {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  return (await requestWithStatus<T>(url, init)).body;
+}
+
+/** The body and the status code, for answers where 200 and 202 mean different things. */
+async function requestWithStatus<T>(
+  url: string,
+  init?: RequestInit,
+): Promise<{ status: number; body: T }> {
   const response = await fetch(url, {
     headers: {
       Accept: "application/json",
@@ -43,7 +51,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     throw new ApiError(message, response.status, body);
   }
 
-  return body as T;
+  return { status: response.status, body: body as T };
 }
 
 export const apiClient = {
@@ -51,6 +59,12 @@ export const apiClient = {
     request<T>(url, { method: "GET", ...init }),
   post: <T>(url: string, data?: unknown, init?: RequestInit) =>
     request<T>(url, {
+      method: "POST",
+      body: data === undefined ? undefined : JSON.stringify(data),
+      ...init,
+    }),
+  postWithStatus: <T>(url: string, data?: unknown, init?: RequestInit) =>
+    requestWithStatus<T>(url, {
       method: "POST",
       body: data === undefined ? undefined : JSON.stringify(data),
       ...init,

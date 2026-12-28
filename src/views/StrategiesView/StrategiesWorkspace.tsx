@@ -4,17 +4,18 @@ import { PanelHeader } from "@/components/layout/PanelHeader";
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout";
 import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
+import { ModeBadge } from "@/components/ui/ModeBadge";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useLatestSignals } from "@/hooks/useLatestSignals";
 import { cn } from "@/lib/cn";
+import { count, latency } from "@/lib/format";
 import {
   HEALTH,
   METRICS,
   RUNTIME,
   type Strategy,
 } from "./data";
-import { count, latency, paramsSummary } from "./format";
-import { ModeBadge } from "./parts";
+import { paramsSummary } from "./format";
 import { RecentSignalsPanel } from "./RecentSignalsPanel";
 
 function StrategiesToolbar({ onCreate }: { onCreate: () => void }) {

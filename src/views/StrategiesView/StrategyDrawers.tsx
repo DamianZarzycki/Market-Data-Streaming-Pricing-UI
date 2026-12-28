@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
 import { SideDrawer } from "@/components/layout/SideDrawer";
+import { RISK_PARAM_FIELDS } from "@/components/risk/riskParams";
+import { ApiMap } from "@/components/ui/ApiMap";
 import { Button } from "@/components/ui/Button";
+import { Detail } from "@/components/ui/Detail";
+import { KeyValueRow } from "@/components/ui/KeyValueRow";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { cn } from "@/lib/cn";
+import { clock, count, latency, price } from "@/lib/format";
+import { shortId } from "@/lib/shortId";
+import type { RiskProfile } from "@/services/riskTypes";
 import { fetchStrategySignals, fetchStrategyState } from "@/services/strategyService";
 import type { StrategySignal } from "@/services/strategyTypes";
 import {
@@ -14,16 +22,116 @@ import {
   type StrategyRuntime,
   type StrategyType,
 } from "./data";
-import { clock, count, latency, price, shortId } from "./format";
-import {
-  ApiMap,
-  Detail,
-  KeyValueRow,
-  SectionTitle,
-  StateText,
-  WarmupBar,
-} from "./parts";
+import { StateText, WarmupBar } from "./parts";
 import { CandleChart } from "./CandleChart";
+
+function RiskProfileSection({
+  profile,
+  onEdit,
+}: {
+  profile: RiskProfile;
+  onEdit: () => void;
+}) {
+  return (
+    <section aria-label="Risk profile">
+      <SectionTitle
+        trailing={
+          <Button variant="secondary" className="px-2 py-0.5 text-[11px]" onClick={onEdit}>
+            Edit
+          </Button>
+        }
+      >
+        Risk profile
+      </SectionTitle>
+      <div className="grid grid-cols-3 gap-3">
+        {RISK_PARAM_FIELDS.map((field) => (
+          <Detail
+            key={field.name}
+            label={field.name}
+            value={String(profile.params[field.name])}
+            mono
+          />
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-text-muted">
+        Only risk params can change. They apply from the next signal; capital, lot, mode
+        and book stay as registered.
+      </p>
+    </section>
+  );
+}
+
+function PausedSection({
+  profile,
+  onResume,
+}: {
+  profile: RiskProfile;
+  onResume: () => void;
+}) {
+  return (
+    <section aria-label="Paused">
+      <SectionTitle
+        trailing={
+          <Button variant="primary" className="px-2 py-0.5 text-[11px]" onClick={onResume}>
+            Resume
+          </Button>
+        }
+      >
+        Paused
+      </SectionTitle>
+      <div className="flex flex-col gap-1.5 rounded border border-stale/50 bg-stale/10 px-3 py-2.5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <StatusPill tone="stale">PAUSED</StatusPill>
+          <span className="font-mono text-[11px] text-text-muted">
+            {profile.paused_at ? clock(profile.paused_at) : "—"}
+          </span>
+        </div>
+        <p className="text-stale">
+          {profile.paused_reason ?? "Its open trades did not match its orders."}
+        </p>
+        <p className="text-[11px] text-text-muted">
+          Risk-service buys nothing for this strategy until it is resumed. Sells and closes
+          still go.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function KillSwitchSection({
+  profile,
+  onReset,
+}: {
+  profile: RiskProfile;
+  onReset: () => void;
+}) {
+  return (
+    <section aria-label="Kill switch">
+      <SectionTitle
+        trailing={
+          <Button variant="danger" className="px-2 py-0.5 text-[11px]" onClick={onReset}>
+            Reset kill switch
+          </Button>
+        }
+      >
+        Kill switch
+      </SectionTitle>
+      <div className="flex flex-col gap-1.5 rounded border border-error/50 bg-error/10 px-3 py-2.5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <StatusPill tone="error">KILLED</StatusPill>
+          <span className="font-mono text-[11px] text-text-muted">
+            {profile.killed_at ? clock(profile.killed_at) : "—"}
+          </span>
+        </div>
+        <p className="text-error">{profile.killed_reason ?? "Drawdown reached the hard limit."}</p>
+        <p className="text-[11px] text-text-muted">
+          Risk-service rejects every signal of this strategy and opens nothing until a
+          manual reset.
+        </p>
+      </div>
+    </section>
+  );
+}
 
 function PositionSection({
   strategy,
@@ -249,13 +357,23 @@ export function SelectedStrategyDrawer({
   onToggleCollapse,
   onEdit,
   onReplay,
+  riskProfile,
+  onResetKillSwitch,
+  onResumeProfile,
+  onEditRiskProfile,
 }: {
   strategy: Strategy;
   collapsed: boolean;
   onToggleCollapse: () => void;
   onEdit: () => void;
   onReplay: () => void;
+  riskProfile: RiskProfile | null;
+  onResetKillSwitch: () => void;
+  onResumeProfile: () => void;
+  onEditRiskProfile: () => void;
 }) {
+  const killed = riskProfile?.status === "KILLED";
+  const paused = riskProfile?.status === "PAUSED";
   const [runtime, setRuntime] = useState<StrategyRuntime>(() => ({
     strategy_id: strategy.strategy_id,
     type: strategy.type,
@@ -313,12 +431,22 @@ export function SelectedStrategyDrawer({
       title={`${strategy.type} · ${strategy.symbol}`}
       subtitle={`${shortId(strategy.strategy_id)} · ${strategy.execution_mode} · ${strategy.bar_interval_seconds}s bars`}
       trailing={
-        <StatusPill tone={strategy.status === "ACTIVE" ? "live" : "stale"}>
-          {strategy.status}
-        </StatusPill>
+        <div className="flex items-center gap-1.5">
+          {killed ? <StatusPill tone="error">KILLED</StatusPill> : null}
+          {paused ? <StatusPill tone="stale">PAUSED</StatusPill> : null}
+          <StatusPill tone={strategy.status === "ACTIVE" ? "live" : "stale"}>
+            {strategy.status}
+          </StatusPill>
+        </div>
       }
     >
       <div className="flex flex-col gap-3.5 px-4 py-3.5">
+        {killed && riskProfile ? (
+          <KillSwitchSection profile={riskProfile} onReset={onResetKillSwitch} />
+        ) : null}
+        {paused && riskProfile ? (
+          <PausedSection profile={riskProfile} onResume={onResumeProfile} />
+        ) : null}
         <CandleChart strategy={strategy} />
         <PositionSection strategy={strategy} runtime={runtime} signals={signals} />
         <IndicatorsSection strategy={strategy} runtime={runtime} />
@@ -330,6 +458,9 @@ export function SelectedStrategyDrawer({
           onReplay={onReplay}
         />
         <ExecutionSection strategy={strategy} />
+        {riskProfile ? (
+          <RiskProfileSection profile={riskProfile} onEdit={onEditRiskProfile} />
+        ) : null}
         <div className="h-px bg-border" />
         <RecentSignalsSection strategy={strategy} signals={signals} />
       </div>

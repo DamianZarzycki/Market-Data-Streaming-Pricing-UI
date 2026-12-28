@@ -6,7 +6,7 @@ interface SideDrawerProps {
   collapsedLabel: string;
   ariaLabel?: string;
   title: string;
-  subtitle: string;
+  subtitle: ReactNode;
   trailing?: ReactNode;
   children: ReactNode;
   /** Optional content between header and scroll body (e.g. tabs). */

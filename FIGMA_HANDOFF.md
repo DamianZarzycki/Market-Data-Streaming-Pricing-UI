@@ -43,6 +43,7 @@ WEB code syntax maps to token names (e.g. `$color-bg` / `--color-bg`).
 | **Pricing** | Full, Insights Only (no selection) | SSE valuations table (fair value, unrealized, α/β, LIVE/STALE) · right panel = selected valuation + **Stream Insights**: most frequent updates, stale valuations, biggest PnL impact · “No row selected” is a **visible accent card** |
 | **Trade Generation** | Running, Stopped | **Control panel** (center): POST `/start` `/stop`, GET `/generate-once` `/generate-batch`, poll GET `/status` · last API response · **Info drawer**: what it does, status, dependencies, API map · (Figma also has Confirm Config Update frames for a future `PUT /config`) |
 | **Trade Action** | Healthy, Queue Pressure | Observability view for async pipeline **accept → queue → worker → DB** · KPIs: processed, errors, avg latency, rejected 400, overload 503, duplicates · **queue/buffer bar** (depth, capacity, backpressure) · **recent actions table** (OPEN/CLOSE, PROCESSED/REJECTED/DUPLICATE/ERROR/QUEUED) · last DB write · Info drawer: resilience (202/400/503, idempotency, FOR UPDATE), recent rejects, API map (`GET /health`, `GET /status`, `POST /trade-actions`, `/batch`) |
+| **Risk Service** | Profile Selected, No Selection, Live Decisions Tab, Modal Kill Switch Reset, Modal Create/Edit Profile, Modal Global Limits, Components | KPI strip (profiles, gross exposure, decisions, latency p95, streams) · tabs **Risk Profiles** / **Live Decisions (SSE)** · right panel = selected profile (warnings, kill switch, paper equity with soft/hard limits, risk vitals, recent decisions), selected decision (notional, sizing, reasons, latency, order) or **Risk Insights** (global limits, rejections by reason, streams, API map) |
 | **Monitoring** | Service Down, All Healthy | Same motif as Trade Action · status toolbar (DEGRADED/HEALTHY, UP count, DOWN count, avg latency) · KPIs from `health_cache` · **SSE connection status** strip · **probe results table** (exact BE keys: market-data / pricing / trade-generation / trade-action / book-service / blotter) with status, `response_time_ms`, `last_checked`, `error` · right drawer: what this means, technical vitals, SSE, status history, API map (`GET /health`, `GET /status`) |
 
 ## What’s implemented in React
@@ -56,6 +57,7 @@ WEB code syntax maps to token names (e.g. `$color-bg` / `--color-bg`).
 | **System Overview** | Done | Status toolbar · KPI strip (blotter fallbacks) · service cards + select · Environment Insights / selected-service drawer · polls `GET /monitoring/status` 2s · graceful if monitoring down · BE gaps: `BACKEND_GAPS_SYSTEM_OVERVIEW.md` |
 | **Books** | Done | Toolbar (+ New book, class select, search) · books table · Create/Edit/Delete modals · soft-delete blocked when active trades · right drawer book details + PnL from blotter summary · alpha/beta `—` until BE provides |
 | **Pricing** | Done | Live valuations via pricing SSE (`usePricingValuationStream`, 100ms coalesce) · filters as selects (Book / Asset Class / Status LIVE|STALE) · summary MetricStrip (updates, live, stale, Σ unrealized) · right drawer: selected valuation + Stream Insights (frequent / stale / biggest PnL) · accent “No row selected” card · book α/β from `GET /book-metrics` (polled 5s) |
+| **Risk Service** | Done, except changes to the limits | `/risk` · profiles, limits, metrics and health polled every 5 s (`useRiskOverview`) · decisions over SSE + list (`useRiskDecisions`, 100ms coalesce, newest 100) · 30-day equity chart (`useRiskEquity`) · create / edit / reset / resume · **not from Figma:** the PAUSED state with Resume, Position and Mode in the vitals · **not built:** editing Global Limits and a manual Pause, the API for them does not exist yet |
 | **Monitoring** | Done | Status toolbar (HEALTHY/DEGRADED) · KPI strip from `health_cache` · SSE strip inferred from market-data + pricing probes (not EventSource / no `/status-stream`) · probe results table · drawer (what this means, vitals, SSE, client-derived UP↔DOWN history, API map) · polls `GET /status` + `/health` every 2s |
 
 ### Reusable workspace shells (use these for new views)
@@ -68,14 +70,16 @@ Do **not** re-copy grid / collapse chrome. Compose from `frontend/src/components
 | `FilterBar` | Collapsible filter strip (▸/▾ + optional Clear actions slot) |
 | `PanelHeader` | Title, description, actions (Refresh, stream StatusPill) |
 | `MetricStrip` | Compact KPI/summary row (shared Blotter + Market Data) |
-| `InlineAlert` | Error banner + Retry |
-| `SideDrawer` | Collapsible right panel chrome (title / subtitle / trailing / body) |
+| `InlineAlert` | Error banner + Retry · `tone="stale"` for an amber warning |
+| `SideDrawer` | Collapsible right panel chrome (title / subtitle / trailing / body) · `useDrawerWidth(key)` remembers its width per view |
 
 Also:
 
 
 - `frontend/src/lib/streamStatus.ts` — shared `streamTone` / `streamLabel` for SSE pills
-- `frontend/src/components/ui/` — `Button`, `Field`/`Select`, `StatusPill`, `pnlClass`
+- `frontend/src/components/ui/` — `Button`, `Field`/`Select`, `inputClass`, `Segmented`, `StatusPill` (`tone="muted"` for a state that is neither good nor bad), `ModeBadge` (PAPER/LIVE), `CopyId` (short id, a click copies all of it), `pnlClass` · for drawers: `SectionTitle`, `Detail`, `KeyValueRow`, `ApiMap` · for modals: `ModalFrame`
+- `frontend/src/components/risk/` — `ResetKillSwitchModal`, `ResumeProfileModal`, `EditRiskParamsModal`, `RiskParamFields` and `riskParams.ts` (fields, hints, the server's rules, changed keys). The modals take a risk profile and a `subject` line, so any view can open them
+- `frontend/src/lib/format.ts` — `clock`, `count`, `price`, `latency`, `sentence`
 - Domain filters/drawers stay **view-specific** (`BlotterFilters`, `MarketDataFilters`, `TradeDrawer`, `MarketDataDrawer`) but wrap the shared chrome
 
 Typical composition:
@@ -123,12 +127,14 @@ Typical composition:
 - Books: `frontend/src/views/BooksView/`, `frontend/src/services/booksService.ts`
 - Pricing: `frontend/src/views/PricingView/`, `frontend/src/services/pricingService.ts` · BE `/valuation-stream`, `/valuations`, `/book-metrics`, `/health`
 - Monitoring: `frontend/src/views/MonitoringView/`, reuses `monitoringService.ts` · BE `GET /status` + `/health` only
+- Risk Service: `frontend/src/views/RiskView/`, `frontend/src/services/riskService.ts`, `riskTypes.ts` · BE `GET /profiles` (with `state`), `/profiles/defaults`, `/profiles/{id}/equity`, `/decisions`, `/decisions/stream`, `/limits`, `/metrics`, `/health` · status: `backend/docs/risk-service-status.md`
 - Trade Generation: `frontend/src/views/TradeGenerationView/`, `frontend/src/services/tradeGenerationService.ts`
 - Trade Action: `frontend/src/views/TradeActionView/`, `frontend/src/services/tradeActionService.ts` · BE `GET /status` + bounded queue (`TRADE_ACTION_QUEUE_MAXSIZE`)
 
 ## Suggested next steps
 
 - Optional polish / backend follow-ups:
+  - Risk Service: `PUT /limits` and a manual pause in risk-service, then Edit in Global Limits and Pause in the profile drawer
   - System Overview enrichment: see `BACKEND_GAPS_SYSTEM_OVERVIEW.md` (enable monitoring in compose, environment/kpis envelope, alerts, status-stream)
   - Trade Generation: add `GET/PUT /config` if runtime tuning should be editable in the UI; align compose `TRADE_GENERATION_INTERVAL_MS` with worker `TICK_INTERVAL_MS`
 

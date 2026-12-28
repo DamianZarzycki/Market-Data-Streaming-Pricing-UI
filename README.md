@@ -29,9 +29,12 @@ npm run dev        # start Vite dev server (http://localhost:5173)
 src/
 ├── App.tsx              # Route table (react-router)
 ├── main.tsx            # App entry
-├── components/ui/      # Shared UI primitives (Button, StatusPill, Field…)
+├── components/
+│   ├── layout/         # Workspace shells (WorkspaceLayout, SideDrawer, MetricStrip…)
+│   ├── risk/           # Risk profile modals (reset, resume, edit params), params fields and rules
+│   └── ui/             # Shared UI primitives (Button, StatusPill, Field, ModalFrame…)
 ├── layout/             # AppShell, TopBar, Sidebar, DensityContext
-├── lib/cn.ts           # className merge helper (clsx + tailwind-merge)
+├── lib/                # cn (clsx + tailwind-merge), format, shortId, streamStatus
 ├── routes/             # route + sidebar navigation definitions
 ├── views/              # feature views (e.g. BlotterView/)
 ├── domain/             # shared TypeScript types
@@ -53,6 +56,7 @@ What the frontend does keep locally:
 | **Pricing** (`usePricingValuationStream`) | Live valuation map keyed by trade | Same `/valuation-stream`; coalesced so the table is not redrawn per raw frame. |
 | **Market Data** (`useMarketDataStream`) | Coalesced tick batches | Subscribes to market-data `/stream`. |
 | **Books** (`pnlByBookId`) | Last fetched PnL / alpha / beta per book | Filled when a book is selected (blotter books + pricing `/book-metrics`). On fetch error the previous map is kept. |
+| **Risk Service** (`useRiskDecisions`, `useRiskOverview`) | Newest 100 decisions; last known profiles, limits, metrics and health | Opens `/decisions/stream` first and then reads `GET /decisions`, again after every reconnect, and merges by `decision_id`, so no decision is missed. The rest is polled every 5 s. When risk-service does not answer, the last known values stay and an alert says so. |
 | **SSE hub** (`workers/sharedSseHub.ts`) | Shared `EventSource` per URL | Not a data cache — tabs share one connection so Market Data, Blotter, and Pricing do not open duplicate streams. |
 
 Trade Generation config is **not** polled. The control panel loads `GET /config`

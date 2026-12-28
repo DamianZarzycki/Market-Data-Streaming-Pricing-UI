@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import { EditRiskParamsModal } from "@/components/risk/EditRiskParamsModal";
+import { ResetKillSwitchModal } from "@/components/risk/ResetKillSwitchModal";
+import { ResumeProfileModal } from "@/components/risk/ResumeProfileModal";
+import { useDrawerWidth } from "@/hooks/useDrawerWidth";
+import { useRiskProfile } from "@/hooks/useRiskProfile";
 import { useDensity } from "@/layout/DensityContext";
 import {
   collapsedForDensity,
@@ -21,26 +26,15 @@ import {
   toStrategy,
 } from "@/views/StrategiesView/StrategyModals";
 import { StrategiesWorkspace } from "@/views/StrategiesView/StrategiesWorkspace";
-import {
-  DRAWER_DEFAULT_WIDTH,
-  DRAWER_MAX_WIDTH,
-  DRAWER_MIN_WIDTH,
-} from "@/components/layout/WorkspaceLayout";
 
-type Modal = "create" | "delete" | "edit" | "replay";
-
-const DRAWER_WIDTH_KEY = "strategies.drawerWidth";
-
-function readDrawerWidth(): number {
-  try {
-    const raw = window.localStorage.getItem(DRAWER_WIDTH_KEY);
-    const value = raw == null ? DRAWER_DEFAULT_WIDTH : Number(raw);
-    if (!Number.isFinite(value)) return DRAWER_DEFAULT_WIDTH;
-    return Math.min(DRAWER_MAX_WIDTH, Math.max(DRAWER_MIN_WIDTH, value));
-  } catch {
-    return DRAWER_DEFAULT_WIDTH;
-  }
-}
+type Modal =
+  | "create"
+  | "delete"
+  | "edit"
+  | "replay"
+  | "kill-switch"
+  | "resume"
+  | "risk-profile";
 
 export function StrategiesView() {
   const density = useDensity();
@@ -50,17 +44,8 @@ export function StrategiesView() {
   const [drawerCollapsed, setDrawerCollapsed] = useState(() =>
     collapsedForDensity(density),
   );
-  const [drawerWidth, setDrawerWidth] = useState(readDrawerWidth);
+  const [drawerWidth, changeDrawerWidth] = useDrawerWidth("strategies.drawerWidth");
   useCompactLayout({ setDrawerCollapsed });
-
-  const changeDrawerWidth = (width: number) => {
-    setDrawerWidth(width);
-    try {
-      window.localStorage.setItem(DRAWER_WIDTH_KEY, String(width));
-    } catch {
-      // The panel still resizes for this session when storage is blocked.
-    }
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +66,8 @@ export function StrategiesView() {
   }, []);
 
   const selected = strategies.find((item) => item.strategy_id === selectedId) ?? null;
+  const [riskProfile, setRiskProfile] = useRiskProfile(selected?.strategy_id ?? null);
+  const riskSubject = selected ? `${selected.type} · ${selected.symbol}` : "";
 
   const toggleStatus = (strategy: Strategy) => {
     const next: StrategyStatus = strategy.status === "ACTIVE" ? "PAUSED" : "ACTIVE";
@@ -123,6 +110,10 @@ export function StrategiesView() {
               onToggleCollapse={() => setDrawerCollapsed((value) => !value)}
               onEdit={() => setModal("edit")}
               onReplay={() => setModal("replay")}
+              riskProfile={riskProfile}
+              onResetKillSwitch={() => setModal("kill-switch")}
+              onResumeProfile={() => setModal("resume")}
+              onEditRiskProfile={() => setModal("risk-profile")}
             />
           ) : (
             <ServiceInfoDrawer
@@ -164,6 +155,31 @@ export function StrategiesView() {
       ) : null}
       {modal === "replay" && selected ? (
         <ReplayModal strategy={selected} onClose={() => setModal(null)} />
+      ) : null}
+      {/* Open until closed: after a 202 the profile is ACTIVE while the note still shows. */}
+      {modal === "kill-switch" && selected && riskProfile ? (
+        <ResetKillSwitchModal
+          subject={riskSubject}
+          profile={riskProfile}
+          onClose={() => setModal(null)}
+          onReset={setRiskProfile}
+        />
+      ) : null}
+      {modal === "resume" && selected && riskProfile ? (
+        <ResumeProfileModal
+          subject={riskSubject}
+          profile={riskProfile}
+          onClose={() => setModal(null)}
+          onResumed={setRiskProfile}
+        />
+      ) : null}
+      {modal === "risk-profile" && selected && riskProfile ? (
+        <EditRiskParamsModal
+          subject={riskSubject}
+          profile={riskProfile}
+          onClose={() => setModal(null)}
+          onSaved={setRiskProfile}
+        />
       ) : null}
     </div>
   );

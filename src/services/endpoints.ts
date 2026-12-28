@@ -9,6 +9,7 @@ export const services = {
   tradeGeneration: `${API_BASE}/trade-generation`,
   tradeAction: `${API_BASE}/trade-action`,
   strategy: `${API_BASE}/strategy`,
+  risk: `${API_BASE}/risk`,
   providerQuotes: `${API_BASE}/provider-quotes`,
 } as const;
 
@@ -77,6 +78,30 @@ export const endpoints = {
       `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/metrics`,
     strategyState: (strategyId: string) =>
       `${services.strategy}/strategies/${encodeURIComponent(strategyId)}/state`,
+  },
+  risk: {
+    /** 503 with the same body when a check fails. */
+    health: `${services.risk}/health`,
+    metrics: `${services.risk}/metrics`,
+    limits: `${services.risk}/limits`,
+    profiles: `${services.risk}/profiles`,
+    /** The params POST /profiles fills in for the ones left out. */
+    profileDefaults: `${services.risk}/profiles/defaults`,
+    /** Newest stored decisions. Query: profile_id, limit. */
+    decisions: `${services.risk}/decisions`,
+    /** SSE, "risk_decision" events: every decision as soon as it is stored. */
+    decisionStream: `${services.risk}/decisions/stream`,
+    /** Paper equity of the last days, oldest first, in at most 300 points. */
+    equity: (profileId: string, days: number) =>
+      `${services.risk}/profiles/${encodeURIComponent(profileId)}/equity?days=${days}`,
+    /** PUT { params }: only the risk params sent change; the status never does. */
+    profile: (profileId: string) => `${services.risk}/profiles/${encodeURIComponent(profileId)}`,
+    /** POST { reset_by, justification }: the only way a KILLED profile trades again. */
+    killSwitchReset: (profileId: string) =>
+      `${services.risk}/profiles/${encodeURIComponent(profileId)}/kill-switch/reset`,
+    /** POST { reset_by, justification }: a PAUSED profile buys again, from its real shares. */
+    resume: (profileId: string) =>
+      `${services.risk}/profiles/${encodeURIComponent(profileId)}/resume`,
   },
   providerQuotes: {
     /** market-data-service-integration: SSE, "quote" events for equity symbols only. */

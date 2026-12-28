@@ -10,6 +10,7 @@ import { BlotterView } from "@/views/BlotterView/BlotterView";
 import { TradeDetailsView } from "@/views/TradeDetailsView/TradeDetailsView";
 import { MonitoringView } from "@/views/MonitoringView/MonitoringView";
 import { StrategiesView } from "@/views/StrategiesView/StrategiesView";
+import { RiskView } from "@/views/RiskView/RiskView";
 import { MarketChartPopout } from "@/views/MarketDataView/MarketChartPopout";
 
 export const routes: RouteObject[] = [
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
       { path: "books", element: <BooksView /> },
       { path: "trade-generation", element: <TradeGenerationView /> },
       { path: "strategies", element: <StrategiesView /> },
+      { path: "risk", element: <RiskView /> },
       { path: "trade-action", element: <TradeActionView /> },
       { path: "blotter", element: <BlotterView /> },
       { path: "blotter/trades/:tradeId", element: <TradeDetailsView /> },

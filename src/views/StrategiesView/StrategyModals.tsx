@@ -7,8 +7,14 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/Button";
+import { Detail } from "@/components/ui/Detail";
 import { Field, Select } from "@/components/ui/Field";
+import { inputClass } from "@/components/ui/inputClass";
+import { ModalFrame } from "@/components/ui/ModalFrame";
+import { Segmented } from "@/components/ui/Segmented";
 import { cn } from "@/lib/cn";
+import { price } from "@/lib/format";
+import { shortId } from "@/lib/shortId";
 import { ApiError } from "@/services/apiClient";
 import { listBooks } from "@/services/booksService";
 import { fetchSymbolMap, type SymbolMap } from "@/services/providerQuotesService";
@@ -23,11 +29,8 @@ import {
   type Strategy,
   type StrategyType,
 } from "./data";
-import { price, shortId } from "./format";
-import { Detail, StateText } from "./parts";
+import { StateText } from "./parts";
 
-const inputClass =
-  "rounded border border-border bg-bg px-3 py-2 text-sm text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50";
 const selectClass = "bg-bg px-3 py-2";
 
 const STRATEGY_PROVIDERS = [
@@ -36,61 +39,6 @@ const STRATEGY_PROVIDERS = [
   { value: "twelve_data", label: "Twelve Data" },
 ];
 
-function ModalFrame({
-  title,
-  subtitle,
-  widthClass,
-  children,
-  footer,
-  onClose,
-}: {
-  title: string;
-  subtitle: string;
-  widthClass: string;
-  children: ReactNode;
-  footer: ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(13,15,20,0.72)] p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cn(
-          "flex w-full flex-col overflow-hidden rounded-[10px] border border-border bg-surface",
-          widthClass,
-        )}
-      >
-        <header className="flex items-start justify-between gap-3 px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold">{title}</h2>
-            <p className="text-sm text-text-muted">{subtitle}</p>
-          </div>
-          <button
-            type="button"
-            className="cursor-pointer border-none bg-transparent text-base text-text-muted hover:text-text"
-            aria-label="Close"
-            onClick={onClose}
-          >
-            ✕
-          </button>
-        </header>
-        <div className="h-px bg-border" />
-        <div className="flex flex-col gap-3.5 px-5 py-4">{children}</div>
-        <div className="flex items-center gap-2.5 border-t border-border bg-surface-alt px-5 py-3.5">
-          {footer}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function GroupTitle({ children, hint }: { children: ReactNode; hint?: string }) {
   return (
     <div className="-mb-1.5 flex items-baseline justify-between gap-2 border-t border-border pt-3">
@@ -98,45 +46,6 @@ function GroupTitle({ children, hint }: { children: ReactNode; hint?: string }) 
         {children}
       </h3>
       {hint ? <span className="font-mono text-[10px] text-text-muted">{hint}</span> : null}
-    </div>
-  );
-}
-
-function Segmented({
-  options,
-  value,
-  disabled,
-  onChange,
-}: {
-  options: string[];
-  value: string;
-  disabled?: boolean;
-  onChange?: (value: string) => void;
-}) {
-  return (
-    <div
-      className={cn(
-        "inline-flex w-fit overflow-hidden rounded border border-border",
-        disabled && "opacity-50",
-      )}
-      role="radiogroup"
-    >
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={option === value}
-          disabled={disabled}
-          onClick={onChange ? () => onChange(option) : undefined}
-          className={cn(
-            "cursor-pointer border-l border-border px-4 py-1.5 font-mono text-sm first:border-l-0 disabled:cursor-not-allowed",
-            option === value ? "bg-accent text-white" : "bg-bg text-text-muted",
-          )}
-        >
-          {option}
-        </button>
-      ))}
     </div>
   );
 }

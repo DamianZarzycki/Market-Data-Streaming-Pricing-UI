@@ -45,6 +45,10 @@ export default defineConfig({
         inDocker ? "http://strategy-service:8009" : "http://127.0.0.1:8009",
         "strategy",
       ),
+      "/api/risk": svc(
+        inDocker ? "http://risk-service:8010" : "http://127.0.0.1:8010",
+        "risk",
+      ),
       "/api/provider-quotes": svc(
         "http://market-data-service-integration:8005",
         "provider-quotes",
