@@ -2,6 +2,7 @@ import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type {
   MonitoringAlert,
+  MonitoringBrokerReading,
   MonitoringEnvironment,
   MonitoringKpis,
   MonitoringServiceHealth,
@@ -22,6 +23,9 @@ function isServiceHealth(value: unknown): value is MonitoringServiceHealth {
   );
 }
 
+/** Top-level keys that are never a service. `rabbitmq` has a `status` too. */
+const NOT_SERVICES = new Set(["environment", "kpis", "alerts", "rabbitmq"]);
+
 function extractServices(
   raw: MonitoringStatusResponse,
 ): Record<string, MonitoringServiceHealth> {
@@ -41,10 +45,26 @@ function extractServices(
 
   const out: Record<string, MonitoringServiceHealth> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (key === "environment" || key === "kpis" || key === "alerts") continue;
+    if (NOT_SERVICES.has(key)) continue;
     if (isServiceHealth(value)) out[key] = value;
   }
   return out;
+}
+
+function extractRabbitmq(
+  raw: MonitoringStatusResponse,
+): MonitoringBrokerReading | null {
+  if (
+    typeof raw === "object" &&
+    raw !== null &&
+    "rabbitmq" in raw &&
+    typeof raw.rabbitmq === "object" &&
+    raw.rabbitmq !== null &&
+    !Array.isArray(raw.rabbitmq)
+  ) {
+    return raw.rabbitmq as MonitoringBrokerReading;
+  }
+  return null;
 }
 
 function extractEnvironment(
@@ -97,6 +117,7 @@ export function normalizeMonitoringStatus(
     environment: extractEnvironment(raw),
     kpis: extractKpis(raw),
     alerts: extractAlerts(raw),
+    rabbitmq: extractRabbitmq(raw),
     probeLatencyMs,
     fetchedAt,
   };

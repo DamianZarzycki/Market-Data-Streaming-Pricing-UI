@@ -140,6 +140,7 @@ export function SystemOverview() {
       environment: null,
       kpis: null,
       alerts: [],
+      rabbitmq: null,
       probeLatencyMs: null,
       fetchedAt: strategyProbe.last_checked,
     };

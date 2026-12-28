@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
 import type { TradeActionStatus } from "@/services/tradeActionTypes";
 import { formatCount } from "@/views/TradeActionView/formatters";
+import { describeQueue } from "@/views/TradeActionView/queueModel";
 
 interface TradeActionStatusBarProps {
   status: TradeActionStatus | null;
@@ -18,7 +19,7 @@ export function TradeActionStatusBar({
 }: TradeActionStatusBarProps) {
   const pipeline = status?.pipeline_status ?? null;
   const pressure = pipeline === "PRESSURE";
-  const queue = status?.queue;
+  const queue = describeQueue(status?.queue ?? null);
 
   return (
     <div
@@ -42,12 +43,9 @@ export function TradeActionStatusBar({
 
       <div className="flex flex-wrap items-center gap-5">
         <Metric
-          label="QUEUE"
-          value={
-            queue
-              ? `${formatCount(queue.depth)} / ${formatCount(queue.capacity)}`
-              : "—"
-          }
+          label={queue.intake === "rabbitmq" ? "QUEUE · RABBITMQ" : "QUEUE"}
+          value={queue.summary}
+          valueClassName={queue.error ? "text-error" : undefined}
         />
         <Metric
           label="THROUGHPUT"

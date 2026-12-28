@@ -32,6 +32,8 @@ import {
   type ProbeStatus,
   type StatusTransition,
 } from "@/views/MonitoringView/deriveMonitoring";
+import { deriveBrokerQueues } from "@/views/MonitoringView/deriveBrokerQueues";
+import { MonitoringBrokerStrip } from "@/views/MonitoringView/MonitoringBrokerStrip";
 import { MonitoringDrawer } from "@/views/MonitoringView/MonitoringDrawer";
 import { MonitoringKpiStrip } from "@/views/MonitoringView/MonitoringKpiStrip";
 import { MonitoringSseStrip } from "@/views/MonitoringView/MonitoringSseStrip";
@@ -140,6 +142,7 @@ export function MonitoringView() {
   const kpis = useMemo(() => deriveKpis(rows, status), [rows, status]);
   const rollup = useMemo(() => deriveRollup(rows), [rows]);
   const sseStrip = useMemo(() => deriveSseStrip(rows), [rows]);
+  const brokerQueues = useMemo(() => deriveBrokerQueues(status), [status]);
   const selectedRow = useMemo(
     () => rows.find((row) => row.key === selectedKey) ?? null,
     [rows, selectedKey],
@@ -208,6 +211,7 @@ export function MonitoringView() {
 
           <MonitoringKpiStrip kpis={kpis} />
           <MonitoringSseStrip strip={sseStrip} />
+          <MonitoringBrokerStrip model={brokerQueues} />
           <StrategiesPreviewCard />
 
           <div className="flex min-h-0 flex-1 flex-col">

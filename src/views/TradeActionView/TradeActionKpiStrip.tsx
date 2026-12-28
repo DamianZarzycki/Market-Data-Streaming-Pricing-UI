@@ -4,6 +4,7 @@ import {
   formatCount,
   formatLatency,
 } from "@/views/TradeActionView/formatters";
+import { overloadHint, queueIntake } from "@/views/TradeActionView/queueModel";
 
 interface TradeActionKpiStripProps {
   status: TradeActionStatus | null;
@@ -47,7 +48,7 @@ export function TradeActionKpiStrip({ status }: TradeActionKpiStripProps) {
     {
       label: "OVERLOAD 503",
       value: formatCount(status?.overload_503),
-      hint: "queue full",
+      hint: overloadHint(queueIntake(status?.queue)),
       valueClassName:
         status && status.overload_503 > 0 ? "text-error" : "text-live",
     },

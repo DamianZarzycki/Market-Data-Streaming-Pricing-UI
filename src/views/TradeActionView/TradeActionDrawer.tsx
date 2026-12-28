@@ -8,6 +8,10 @@ import {
   formatClock,
   formatLatency,
 } from "@/views/TradeActionView/formatters";
+import {
+  queueIntake,
+  resilienceSignals,
+} from "@/views/TradeActionView/queueModel";
 import { ResultPill } from "@/views/TradeActionView/ResultPill";
 
 interface TradeActionDrawerProps {
@@ -17,29 +21,6 @@ interface TradeActionDrawerProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
 }
-
-const RESILIENCE = [
-  {
-    title: "OK",
-    detail: "Unary submit accepted the action into the worker queue",
-  },
-  {
-    title: "INVALID_ARGUMENT",
-    detail: "Invalid action_type or missing client_request_id",
-  },
-  {
-    title: "UNAVAILABLE",
-    detail: "Queue full — the worker queue refused the action",
-  },
-  {
-    title: "Idempotency",
-    detail: "Duplicate client_request_id is skipped",
-  },
-  {
-    title: "Row lock",
-    detail: "CLOSE uses SELECT … FOR UPDATE",
-  },
-] as const;
 
 const API_MAP = [
   "GET /health",
@@ -60,6 +41,7 @@ export function TradeActionDrawer({
   const label =
     serviceUp == null ? "…" : serviceUp ? "UP" : "DOWN";
   const rejects = status?.recent_rejects ?? [];
+  const resilience = resilienceSignals(queueIntake(status?.queue));
 
   return (
     <SideDrawer
@@ -78,7 +60,7 @@ export function TradeActionDrawer({
         <section aria-label="Resilience signals">
           <h3 className="mb-2 text-sm font-semibold">Resilience signals</h3>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-            {RESILIENCE.map((item) => (
+            {resilience.map((item) => (
               <li
                 key={item.title}
                 className="rounded border border-border bg-surface-alt px-2.5 py-2"

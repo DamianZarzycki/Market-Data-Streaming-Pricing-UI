@@ -7,11 +7,24 @@ export type ActionResult =
 
 export type PipelineStatus = "HEALTHY" | "PRESSURE";
 
+/**
+ * Where accepted actions wait (TRADE_ACTION_INTAKE). memory: the in-process
+ * queue, full → 503. rabbitmq: trade-action.actions, asked from the broker on
+ * every GET /status; it has no limit, so `capacity` and `fill_pct` are null.
+ * In both, the action in progress is not counted.
+ */
 export interface TradeActionQueue {
-  depth: number;
-  capacity: number;
-  fill_pct: number;
+  /** Absent from older backends: the in-memory queue. */
+  intake?: "memory" | "rabbitmq" | string;
+  /** null with RabbitMQ when the broker could not be asked (see `error`). */
+  depth: number | null;
+  capacity: number | null;
+  fill_pct: number | null;
   backpressure: boolean;
+  /** RabbitMQ only: consumers of trade-action.actions. */
+  consumers?: number | null;
+  /** RabbitMQ only: why `depth` is null. */
+  error?: string | null;
 }
 
 export interface TradeActionEvent {

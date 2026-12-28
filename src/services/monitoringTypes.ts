@@ -20,9 +20,40 @@ export interface MonitoringServiceHealth {
 export interface MonitoringAlert {
   severity?: string;
   level?: string;
+  /** What the alert is about, e.g. a RabbitMQ queue name. */
+  source?: string;
   message?: string;
   time?: string;
   created_at?: string;
+}
+
+/**
+ * One RabbitMQ queue as monitoring-service reads it from the management API.
+ * `declared` false: the broker has no such queue yet. A count is null until the
+ * broker's next statistics round (every ~5 s).
+ */
+export interface MonitoringQueueReading {
+  declared: boolean;
+  messages?: number | null;
+  messages_ready?: number | null;
+  messages_unacknowledged?: number | null;
+  consumers?: number | null;
+  /** trade-action.actions only: more messages than 30 s ago and never fewer since. */
+  growing?: boolean | null;
+}
+
+/**
+ * monitoring-service's reading of trade-action's queues in RabbitMQ.
+ * Absent when monitoring-service has no RABBITMQ_MANAGEMENT_URL, or the reading expired.
+ */
+export interface MonitoringBrokerReading {
+  /** DOWN, with `error`, when the management API did not answer. */
+  status?: string;
+  last_checked?: string;
+  response_time_ms?: number;
+  error?: string;
+  vhost?: string;
+  queues?: Record<string, MonitoringQueueReading>;
 }
 
 /** Future environment rollup (not returned by BE today). */
@@ -66,6 +97,7 @@ export type MonitoringStatusResponse =
       environment?: MonitoringEnvironment;
       kpis?: MonitoringKpis;
       alerts?: MonitoringAlert[];
+      rabbitmq?: MonitoringBrokerReading;
     };
 
 export interface NormalizedMonitoringStatus {
@@ -73,6 +105,8 @@ export interface NormalizedMonitoringStatus {
   environment: MonitoringEnvironment | null;
   kpis: MonitoringKpis | null;
   alerts: MonitoringAlert[];
+  /** Trade-action's RabbitMQ queues; null when monitoring-service did not report them. */
+  rabbitmq: MonitoringBrokerReading | null;
   /** Client-measured round-trip for GET /status (ms). */
   probeLatencyMs: number | null;
   fetchedAt: string;
