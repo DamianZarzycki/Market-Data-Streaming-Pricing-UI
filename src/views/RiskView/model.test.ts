@@ -151,10 +151,13 @@ it("does not count computing as waiting for the bar", () => {
   const decision = {
     signal_received_at: "2026-12-28T14:32:00.000Z",
     emitted_at: "2026-12-28T14:32:00.615Z",
-    latency_us: 1_000,
+    latency_us: 615_000,
+    decision_us: 1_000,
   } as RiskDecision;
   expect(barWaitMs(decision)).toBe(614);
-  expect(barWaitMs({ ...decision, latency_us: 700_000 })).toBe(0);
+  expect(barWaitMs({ ...decision, decision_us: 700_000 })).toBe(0);
+  // A decision from before `decision_us` has the computing time in `latency_us`.
+  expect(barWaitMs({ ...decision, decision_us: null, latency_us: 2_000 })).toBe(613);
 });
 
 describe("the create form", () => {

@@ -129,8 +129,10 @@ export interface RiskDecision {
   notional: string;
   paper_equity: number;
   drawdown: number;
-  /** Time spent computing, without the wait for the bar. */
+  /** From receiving the signal to emitting the decision, with the wait for the bar. */
   latency_us: number;
+  /** Time spent computing. Null in old decisions: their `latency_us` is that time. */
+  decision_us: number | null;
   signal_received_at: string;
   emitted_at: string;
   /** `client_request_id` of the order. Null: none was sent. */

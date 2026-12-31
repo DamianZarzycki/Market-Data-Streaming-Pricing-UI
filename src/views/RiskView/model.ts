@@ -135,10 +135,15 @@ export function rejectionBars(metrics: RiskMetrics): RejectionBar[] {
   return rows.map(([reason, count]) => ({ reason, count, share: count / rows[0][1] }));
 }
 
+/** Time the engine spent on the decision, in µs. Old decisions have it in `latency_us`. */
+export function computeUs(decision: RiskDecision): number {
+  return decision.decision_us ?? decision.latency_us;
+}
+
 /** How long the signal waited for its bar: the time to the decision, without computing. */
 export function barWaitMs(decision: RiskDecision): number {
   const total = Date.parse(decision.emitted_at) - Date.parse(decision.signal_received_at);
-  return Math.max(0, total - decision.latency_us / 1_000);
+  return Math.max(0, total - computeUs(decision) / 1_000);
 }
 
 /** Risk-service refuses LIVE for these: their trades need terms that a strategy has not. */

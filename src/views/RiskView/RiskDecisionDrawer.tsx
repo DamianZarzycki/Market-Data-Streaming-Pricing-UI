@@ -15,7 +15,7 @@ import {
   shortTime,
   signed,
 } from "./format";
-import { barWaitMs, noOrderReason } from "./model";
+import { barWaitMs, computeUs, noOrderReason } from "./model";
 import { Card, DecisionPill, Tag } from "./parts";
 
 function Section({
@@ -181,7 +181,7 @@ export function RiskDecisionDrawer({
               value={clockMs(decision.signal_received_at)}
             />
             <KeyValueRow label="wait for bar" value={duration(barWaitMs(decision))} />
-            <KeyValueRow label="engine compute" value={`${count(decision.latency_us)} µs`} />
+            <KeyValueRow label="engine compute" value={`${count(computeUs(decision))} µs`} />
             <KeyValueRow label="emitted_at" value={clockMs(decision.emitted_at)} />
           </Card>
         </Section>
